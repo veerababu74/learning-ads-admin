@@ -23,7 +23,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Deploy
 
-This site is set up for Netlify. Build command: `npm run build`. Publish directory: `.next`. Node.js 22 is required because Next.js 16 needs Node 20.9 or newer.
+This site is set up for Netlify. Build command: `npm run build`. Publish directory: `.next`. Node.js 22 is required because Next.js 16 needs Node 20.9 or newer. The Next.js runtime plugin is declared in `netlify.toml` so Netlify does not publish the raw `.next` folder.
 
 ## Backend later
 

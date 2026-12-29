@@ -4,3 +4,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Force the Next.js runtime. Without it Netlify publishes the raw .next folder and every route 404s.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
