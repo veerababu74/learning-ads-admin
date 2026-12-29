@@ -21,6 +21,10 @@ Open [http://localhost:3000](http://localhost:3000).
 - `/blog` and `/blog/[slug]`
 - `/about`, `/faq`
 
+## Deploy
+
+This site is set up for Netlify. Build command: `npm run build`. Publish directory: `.next`. Node.js 22 is required because Next.js 16 needs Node 20.9 or newer.
+
 ## Backend later
 
 Replace the helpers in `lib/data.ts` with API calls. Keep the TypeScript types in `lib/types.ts` as the contract.
