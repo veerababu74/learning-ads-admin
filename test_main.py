@@ -2,22 +2,25 @@
 
 import json
 import re
+import smtplib
 from collections.abc import Iterator
+from email.message import EmailMessage
 from pathlib import Path
-from typing import get_args
+from typing import ClassVar, Self, get_args
 
 import cloudinary.exceptions
 import pytest
 from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from app.config import Settings
 from app.images import CloudinaryImages
 from app.main import create_app
 from app.routes.images import MAX_IMAGE_BYTES
-from app.routes.inquiries import MAX_INQUIRIES_PER_HOUR
 from app.routes.session import MAX_FAILED_LOGINS
 from app.schemas import App
+from app.security import MAX_MESSAGES_PER_HOUR
 
 LOGIN = {"username": "tester", "password": "only-for-tests"}
 AD = {"slot": 1, "title": "Book sale", "text": "Half price", "image_url": None}
@@ -83,6 +86,8 @@ def admin(visitor: TestClient) -> TestClient:
         ("PUT", "/v1/invite"),
         ("GET", "/v1/inquiries"),
         ("DELETE", "/v1/inquiries/1"),
+        ("GET", "/v1/donors"),
+        ("DELETE", "/v1/donors/1"),
         ("POST", "/v1/images"),
         ("DELETE", "/v1/session"),
     ],
@@ -166,7 +171,9 @@ def test_app_names_are_the_same_everywhere() -> None:
     assert list(get_args(App)) == in_page
     # The list of sites is in the Learning Portal project, next to this folder.
     if (sites := here.parent / "sites.json").exists():
-        assert in_page == [name for name in json.loads(sites.read_text("utf8")) if name != "server"]
+        assert in_page == [
+            name for name in json.loads(sites.read_text("utf8")) if name != "server"
+        ]
 
 
 def test_donation_box(admin: TestClient) -> None:
@@ -236,9 +243,105 @@ def test_advertiser_message_reaches_the_admin(admin: TestClient) -> None:
 
 def test_too_many_messages_are_refused(visitor: TestClient) -> None:
     note = {"name": "Asha", "contact": "asha@example.com", "message": "Price?"}
-    for _ in range(MAX_INQUIRIES_PER_HOUR):
+    for _ in range(MAX_MESSAGES_PER_HOUR):
         assert visitor.post("/v1/inquiries", json=note).status_code == 204
     assert visitor.post("/v1/inquiries", json=note).status_code == 429
+    donor = {"name": "Ravi", "email": "ravi@example.com"}
+    assert visitor.post("/v1/donors", json=donor).status_code == 204
+
+
+def test_donor_details_reach_the_admin(admin: TestClient) -> None:
+    donor = {
+        "name": "Ravi",
+        "email": "ravi@example.com",
+        "message": "Good luck!",
+        "page": "SQL",
+    }
+    sent = admin.post("/v1/donors", json=donor)
+    assert sent.status_code == 204
+    assert sent.headers["access-control-allow-origin"] == "*"
+    asked = admin.options("/v1/donors")
+    assert asked.headers["access-control-allow-headers"] == "content-type"
+
+    (saved,) = admin.get("/v1/donors").json()
+    assert saved["created_at"].endswith("Z")
+    assert donor.items() <= saved.items()
+    assert admin.delete(f"/v1/donors/{saved['id']}").status_code == 204
+    assert admin.delete(f"/v1/donors/{saved['id']}").status_code == 404
+
+    for change in (
+        {"name": " "},
+        {"email": "ravi"},
+        {"website": "https://spam.example"},
+    ):
+        assert admin.post("/v1/donors", json=donor | change).status_code == 422
+
+
+class FakeGmail:
+    """Stands in for smtplib.SMTP_SSL and keeps what was sent."""
+
+    sent: ClassVar[list[EmailMessage]] = []
+    logins: ClassVar[list[tuple[str, str]]] = []
+
+    def __init__(self, host: str, timeout: int) -> None:
+        assert (host, timeout) == ("smtp.gmail.com", 10)
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None: ...
+
+    def login(self, name: str, password: str) -> None:
+        if password == "wrong":
+            raise smtplib.SMTPAuthenticationError(535, b"no")
+        self.logins.append((name, password))
+
+    def send_message(self, mail: EmailMessage) -> None:
+        self.sent.append(mail)
+
+
+@pytest.mark.parametrize("password", ["abcd efgh\xa0ijkl mnop", "wrong", ""])
+def test_admin_gets_an_email_about_an_advertiser(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, password: str
+) -> None:
+    monkeypatch.setattr("smtplib.SMTP_SSL", FakeGmail)
+    monkeypatch.setattr(FakeGmail, "sent", [])
+    monkeypatch.setattr(FakeGmail, "logins", [])
+    mail = {"mail_from": "from@example.com", "mail_to": "to@example.com"}
+    settings = settings_for(tmp_path).model_copy(
+        update=mail | {"mail_password": SecretStr(password)}
+    )
+    note = {
+        "name": "Asha\nBcc: x@example.com",
+        "contact": "asha@example.com",
+        "message": "Price? ₹",
+    }
+    with TestClient(
+        create_app(settings, FakeImages()), base_url="https://testserver"
+    ) as client:
+        # The visitor's message is saved, whatever happens to the email.
+        assert client.post("/v1/inquiries", json=note).status_code == 204
+        assert (
+            client.post(
+                "/v1/inquiries", json=note | {"contact": "98765 43210"}
+            ).status_code
+            == 204
+        )
+        client.post("/v1/session", json=LOGIN)
+        assert len(client.get("/v1/inquiries").json()) == 2
+
+    if not password.startswith("abcd"):
+        assert FakeGmail.sent == []
+        return
+    assert FakeGmail.logins[0] == ("from@example.com", "abcdefghijklmnop")
+    first, second = FakeGmail.sent
+    assert (first["From"], first["To"]) == ("from@example.com", "to@example.com")
+    assert first["Subject"] == "New advertiser: Asha Bcc: x@example.com"
+    assert first["Bcc"] is None
+    assert first["Reply-To"] == "asha@example.com"
+    assert "Price? ₹" in first.get_content()
+    assert second["Reply-To"] is None
+    assert "98765 43210" in second.get_content()
 
 
 def test_image_upload(admin: TestClient) -> None:

@@ -49,6 +49,19 @@ class Invite(Base):
     active: Mapped[bool]
 
 
+class Donor(Base):
+    """What somebody wrote after a donation."""
+
+    __tablename__ = "donors"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    email: Mapped[str] = mapped_column(String(200))
+    message: Mapped[str] = mapped_column(String(1000))
+    page: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Inquiry(Base):
     """A message from somebody who wants to advertise."""
 

@@ -1,40 +1,28 @@
 """Messages from advertisers. Visitors send them, the admin reads them."""
 
-import time
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import select
 
 from app.database import Db
+from app.mail import tell_admin
 from app.models import Inquiry
 from app.schemas import InquiryIn, InquiryOut
-from app.security import require_admin
-
-MAX_INQUIRIES_PER_HOUR = 30
-
+from app.security import allow_visitor_form, limit_messages, require_admin
 
 router = APIRouter(prefix="/v1/inquiries")
-
-
-@router.options("", status_code=204)
-def allow_inquiries(response: Response) -> None:
-    """Let browsers on the course sites send the contact form."""
-    response.headers["Access-Control-Allow-Headers"] = "content-type"
-    response.headers["Access-Control-Max-Age"] = "86400"
+router.options("", status_code=204)(allow_visitor_form)
 
 
 @router.post("", status_code=204)
 def create_inquiry(body: InquiryIn, request: Request, db: Db) -> None:
-    """Keep a message from an interested advertiser."""
-    # shortcut: one limit for all visitors, count per address when real messages get refused
-    recent: list[float] = request.app.state.inquiry_times
-    recent[:] = [at for at in recent if time.monotonic() - at < 60 * 60]
-    if len(recent) >= MAX_INQUIRIES_PER_HOUR:
-        raise HTTPException(429, "Too many messages right now. Please try again in an hour.")
-    recent.append(time.monotonic())
+    """Keep a message from an interested advertiser and tell the admin by email."""
+    limit_messages(request.app.state.inquiry_times)
     db.add(Inquiry(**body.model_dump(exclude={"website"}), created_at=datetime.now(UTC)))
     db.commit()
+    # Not a background task: Vercel may stop the server after the answer.
+    tell_admin(request.app.state.settings, body)
 
 
 @router.get("", dependencies=[Depends(require_admin)])

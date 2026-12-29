@@ -16,16 +16,14 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.config import Settings
 from app.database import create_tables, open_database
 from app.images import CloudinaryImages
-from app.routes import ads, donation, inquiries, invite, placements, session
+from app.routes import ads, donation, donors, inquiries, invite, placements, session
 from app.routes import images as image_routes
 from app.security import add_security_headers
 
 STATIC = Path(__file__).parent / "static"
 
 
-def create_app(
-    settings: Settings | None = None, images: CloudinaryImages | None = None
-) -> FastAPI:
+def create_app(settings: Settings | None = None, images: CloudinaryImages | None = None) -> FastAPI:
     """Build the server. The tests pass their own settings and image store."""
     settings = settings or Settings()  # type: ignore[call-arg]
 
@@ -41,6 +39,7 @@ def create_app(
     app.state.images = images or CloudinaryImages(settings)
     app.state.failed_logins = []
     app.state.inquiry_times = []
+    app.state.donor_times = []
     app.add_middleware(
         SessionMiddleware,
         # A new password also ends every open session.
@@ -51,7 +50,16 @@ def create_app(
         https_only=True,
     )
     app.middleware("http")(add_security_headers)
-    for module in (placements, inquiries, session, ads, donation, invite, image_routes):
+    for module in (
+        placements,
+        inquiries,
+        donors,
+        session,
+        ads,
+        donation,
+        invite,
+        image_routes,
+    ):
         app.include_router(module.router)
 
     @app.get("/")

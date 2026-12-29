@@ -188,20 +188,25 @@ async function loadAds() {
   draw();
 }
 
-async function loadMessages() {
-  const messages = await api("GET", "/inquiries");
-  $("#message-count").textContent = messages.length || "";
-  $("#inquiries").replaceChildren(...(messages.length ? messages.map(message => {
-    const about = make("div", "", make("strong", "", `${message.name}, ${message.contact}`), make("p", "", message.message), make("small", "", `${new Date(message.created_at).toLocaleString()} · ${message.page}`));
+// What visitors sent: messages from advertisers, and donors.
+async function loadReceived(path, count, list, nothing) {
+  const received = await api("GET", path);
+  $(count).textContent = received.length || "";
+  $(list).replaceChildren(...(received.length ? received.map(one => {
+    const about = make("div", "", make("strong", "", `${one.name}, ${one.contact || one.email}`), make("p", "", one.message), make("small", "", `${new Date(one.created_at).toLocaleString()} · ${one.page}`));
     return make("div", "item message", about, make("div", "actions", button("Delete", "plain delete", async () => {
-      if (!confirm(`Delete the message from ${message.name}?`)) return;
-      try { await api("DELETE", `/inquiries/${message.id}`); toast("Message deleted."); await loadMessages(); } catch (error) { toast(error.message, true); }
+      if (!confirm(`Delete what ${one.name} sent?`)) return;
+      try { await api("DELETE", `${path}/${one.id}`); toast("Deleted."); await loadReceived(path, count, list, nothing); } catch (error) { toast(error.message, true); }
     })));
-  }) : [make("p", "nothing", "No messages yet. They arrive here when somebody uses the contact form.")]));
+  }) : [make("p", "nothing", nothing)]));
 }
+const RECEIVED = {
+  messages: () => loadReceived("/inquiries", "#message-count", "#inquiries", "No messages yet. They arrive here when somebody uses the contact form."),
+  donors: () => loadReceived("/donors", "#donor-count", "#donor-list", "No donors yet. They appear here when somebody presses “I have donated” and fills in the form."),
+};
 
 async function open() {
-  const [, , invite, donation] = await Promise.all([loadAds(), loadMessages(), api("GET", "/invite"), api("GET", "/donation")]);
+  const [, , , invite, donation] = await Promise.all([loadAds(), RECEIVED.messages(), RECEIVED.donors(), api("GET", "/invite"), api("GET", "/donation")]);
   fill(inviteForm, invite);
   fill(donationForm, donation);
   show(true);
@@ -213,7 +218,7 @@ for (const tab of document.querySelectorAll("[data-view]")) tab.onclick = () => 
     if (other === tab) other.setAttribute("aria-current", "page");
     $(`#${other.dataset.view}`).hidden = other !== tab;
   }
-  if (tab.dataset.view === "messages") loadMessages().catch(error => toast(error.message, true));
+  RECEIVED[tab.dataset.view]?.().catch(error => toast(error.message, true));
 };
 for (const mode of document.querySelectorAll("[data-mode]")) mode.onclick = () => {
   for (const other of document.querySelectorAll("[data-mode]")) {

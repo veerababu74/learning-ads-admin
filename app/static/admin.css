@@ -85,7 +85,7 @@ input:hover,select:hover,textarea:hover{border-color:var(--mute)}
 button.delete{color:var(--red)!important}
 .only .ad{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px}.only .ad img{width:300px}.only .ad:not(:has(img)){grid-template-columns:minmax(0,1fr) auto}
 
-#list,#inquiries{display:grid;gap:12px}
+#list,#inquiries,#donor-list{display:grid;gap:12px}
 .item{display:grid;grid-template-columns:132px minmax(0,1fr) auto;align-items:center;gap:18px;padding:14px 18px 14px 14px;background:var(--card);border:1px solid var(--rule);border-radius:14px;overflow-wrap:anywhere}
 .item:hover{border-color:var(--mute)}
 .item>img,.item>.blank{width:132px;height:76px;object-fit:contain;border-radius:10px;background:var(--bg)}.blank{display:grid;place-items:center;font-size:13px;color:var(--mute)}

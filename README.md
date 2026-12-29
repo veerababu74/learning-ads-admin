@@ -6,10 +6,11 @@ The admin page and server behind the Learning Portal courses. It holds the adver
 
 - **Ads:** every page of the 13 sites has nine places. Each place can show its own ad, on one site or on all of them.
 - **Donation box:** title, message, QR code and payment link.
-- **Messages:** what people write in the "Advertise here" contact form.
+- **Messages:** what people write in the "Advertise here" contact form. Each one can also be sent to you by email.
+- **Donors:** name, email and message of people who pressed "I have donated".
 - **Images:** stored in Cloudinary, and deleted there when no ad uses them any more.
 
-The courses read `GET /v1/placements?app=<site>` and send the contact form to `POST /v1/inquiries`. Everything else needs the admin login.
+The courses read `GET /v1/placements?app=<site>` and send their two forms to `POST /v1/inquiries` and `POST /v1/donors`. Everything else needs the admin login.
 
 ## Folders
 
@@ -20,7 +21,8 @@ The courses read `GET /v1/placements?app=<site>` and send the contact form to `P
 | `app/models.py`, `app/database.py` | tables and database connection |
 | `app/schemas.py` | what the server accepts and answers |
 | `app/images.py` | Cloudinary |
-| `app/security.py` | login check and security headers |
+| `app/mail.py` | the email about a new advertiser |
+| `app/security.py` | login check, message limit and security headers |
 | `app/static/` | the admin page |
 
 ## Run it on your computer
@@ -31,15 +33,26 @@ The courses read `GET /v1/placements?app=<site>` and send the contact form to `P
 
 Tests: `pip install pytest httpx`, then `python -m pytest -q`
 
+## Email about new advertisers
+
+The server sends the email through a Gmail account:
+
+1. Log in to the Google account that sends the emails and switch on **2-Step Verification**.
+2. Open https://myaccount.google.com/apppasswords, create an app password and copy its 16 letters.
+3. Fill in `MAIL_FROM` (that Gmail address), `MAIL_PASSWORD` (the 16 letters, not the normal password) and `MAIL_TO` (who receives the emails).
+
+Without these three, or when Gmail refuses, messages still appear on the admin page. The reason is then in the log of the server.
+
 ## Put it online
 
-Enter the seven names from `.env.example` as environment variables, with your values and without quotes. The server creates its tables itself.
+Enter the names from `.env.example` as environment variables, with your values and without quotes. The server creates its tables itself.
 
 **Render** (web service):
 
 - Build command: `pip install -r requirements.txt`
 - Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
 - `DATABASE_URL`: the Supabase **Session pooler** address, port 5432
+- The free plan blocks email, so the `MAIL_` settings work only on a paid plan.
 
 **Vercel:**
 

@@ -27,6 +27,7 @@
     <nav aria-label="Main">
       <button data-view="ads" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v5H4zM4 13h6v7H4zM14 13h6v7h-6z"/></svg>Ads</button>
       <button data-view="messages"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>Messages <span id="message-count" class="count"></span></button>
+      <button data-view="donors"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-5 8-5s7 1 8 5z"/></svg>Donors <span id="donor-count" class="count"></span></button>
       <button data-view="donation"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C5 15 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1C21 12 19 15 12 20z"/></svg>Donation box</button>
       <button data-view="invite"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l9 5V5l-9 5zM19.500 9.500a4 4 0 0 1 0 5"/></svg>Invitation</button>
     </nav>
@@ -56,6 +57,11 @@
     <section id="messages" hidden>
       <div class="title"><div><h1>Messages from advertisers</h1><p>People who filled in the contact form on a course page.</p></div></div>
       <div id="inquiries"></div>
+    </section>
+
+    <section id="donors" hidden>
+      <div class="title"><div><h1>Donors</h1><p>People who pressed “I have donated” and told you who they are. This is not proof of a payment: compare it with your payment app.</p></div></div>
+      <div id="donor-list"></div>
     </section>
 
     <section id="donation" hidden>

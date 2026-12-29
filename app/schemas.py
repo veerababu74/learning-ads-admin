@@ -114,12 +114,21 @@ class InquiryIn(Schema):
     website: str = Field(default="", max_length=0, description="Hidden field that only bots fill")
 
 
-class InquiryOut(Schema):
-    """A received message, for the admin."""
+class DonorIn(Schema):
+    """What a donor sends."""
+
+    name: str = Field(min_length=1, max_length=100)
+    email: Email
+    message: str = Field(default="", max_length=1000)
+    page: str = Field(default="", max_length=200)
+    website: str = Field(default="", max_length=0, description="Hidden field that only bots fill")
+
+
+class Received(Schema):
+    """What the admin sees of everything that visitors send."""
 
     id: int
     name: str
-    contact: str
     message: str
     page: str
     created_at: datetime
@@ -129,6 +138,18 @@ class InquiryOut(Schema):
     def in_utc(cls, value: datetime) -> datetime:
         """SQLite forgets the time zone, and the browser would show the wrong hour."""
         return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+class InquiryOut(Received):
+    """A message from an advertiser, for the admin."""
+
+    contact: str
+
+
+class DonorOut(Received):
+    """A donor, for the admin."""
+
+    email: str
 
 
 class Placements(Schema):
