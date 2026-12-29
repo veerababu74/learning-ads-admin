@@ -22,7 +22,14 @@ def create_inquiry(body: InquiryIn, request: Request, db: Db) -> None:
     db.add(Inquiry(**body.model_dump(exclude={"website"}), created_at=datetime.now(UTC)))
     db.commit()
     # Not a background task: Vercel may stop the server after the answer.
-    tell_admin(request.app.state.settings, body)
+    tell_admin(
+        request.app.state.settings,
+        "advertiser",
+        body.name,
+        body.contact,
+        body.page,
+        body.message,
+    )
 
 
 @router.get("", dependencies=[Depends(require_admin)])

@@ -7,7 +7,7 @@ The admin page and server behind the Learning Portal courses. It holds the adver
 - **Ads:** every page of the 13 sites has nine places. Each place can show its own ad, on one site or on all of them.
 - **Donation box:** title, message, QR code and payment link.
 - **Messages:** what people write in the "Advertise here" contact form. Each one can also be sent to you by email.
-- **Donors:** name, email and message of people who pressed "I have donated".
+- **Donors:** name, email and message of people who pressed "I have donated". Each one can also be sent to you by email.
 - **Images:** stored in Cloudinary, and deleted there when no ad uses them any more.
 
 The courses read `GET /v1/placements?app=<site>` and send their two forms to `POST /v1/inquiries` and `POST /v1/donors`. Everything else needs the admin login.
@@ -21,7 +21,7 @@ The courses read `GET /v1/placements?app=<site>` and send their two forms to `PO
 | `app/models.py`, `app/database.py` | tables and database connection |
 | `app/schemas.py` | what the server accepts and answers |
 | `app/images.py` | Cloudinary |
-| `app/mail.py` | the email about a new advertiser |
+| `app/mail.py` | the email about a new advertiser or donor |
 | `app/security.py` | login check, message limit and security headers |
 | `app/static/` | the admin page |
 
@@ -33,7 +33,7 @@ The courses read `GET /v1/placements?app=<site>` and send their two forms to `PO
 
 Tests: `pip install pytest httpx`, then `python -m pytest -q`
 
-## Email about new advertisers
+## Email about new advertisers and donors
 
 The server sends the email through a Gmail account:
 

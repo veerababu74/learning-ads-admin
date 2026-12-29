@@ -301,7 +301,7 @@ class FakeGmail:
 
 
 @pytest.mark.parametrize("password", ["abcd efgh\xa0ijkl mnop", "wrong", ""])
-def test_admin_gets_an_email_about_an_advertiser(
+def test_admin_gets_an_email_about_advertisers_and_donors(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, password: str
 ) -> None:
     monkeypatch.setattr("smtplib.SMTP_SSL", FakeGmail)
@@ -327,14 +327,17 @@ def test_admin_gets_an_email_about_an_advertiser(
             ).status_code
             == 204
         )
+        donor = {"name": "Ravi", "email": "ravi@example.com", "message": "Good luck!"}
+        assert client.post("/v1/donors", json=donor).status_code == 204
         client.post("/v1/session", json=LOGIN)
         assert len(client.get("/v1/inquiries").json()) == 2
+        assert len(client.get("/v1/donors").json()) == 1
 
     if not password.startswith("abcd"):
         assert FakeGmail.sent == []
         return
     assert FakeGmail.logins[0] == ("from@example.com", "abcdefghijklmnop")
-    first, second = FakeGmail.sent
+    first, second, third = FakeGmail.sent
     assert (first["From"], first["To"]) == ("from@example.com", "to@example.com")
     assert first["Subject"] == "New advertiser: Asha Bcc: x@example.com"
     assert first["Bcc"] is None
@@ -342,6 +345,8 @@ def test_admin_gets_an_email_about_an_advertiser(
     assert "Price? ₹" in first.get_content()
     assert second["Reply-To"] is None
     assert "98765 43210" in second.get_content()
+    assert (third["Subject"], third["Reply-To"]) == ("New donor: Ravi", "ravi@example.com")
+    assert "Good luck!" in third.get_content()
 
 
 def test_image_upload(admin: TestClient) -> None:
