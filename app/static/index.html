@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ads and donations</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+<main id="login" hidden>
+  <form class="card">
+    <svg width="36" height="34" viewBox="0 0 32 30" aria-hidden="true"><rect x="0" y="0" width="32" height="5" rx="1.5" fill="#ffb703"/><rect x="0" y="7" width="7" height="7" rx="1.5" fill="#ff6fb2"/><rect x="9" y="7" width="7" height="7" rx="1.5" fill="#33bccb"/><rect x="18" y="7" width="14" height="7" rx="1.5" fill="#5b93ff"/><rect x="0" y="16" width="14" height="7" rx="1.5" fill="#2fbf7d"/><rect x="16" y="16" width="7" height="7" rx="1.5" fill="#a583ff"/><rect x="25" y="16" width="7" height="7" rx="1.5" fill="#ff8a4c"/><rect x="0" y="25" width="32" height="5" rx="1.5" fill="#ffb703"/></svg>
+    <h1>Welcome back</h1>
+    <p>Log in to manage your ads and donations.</p>
+    <label>Username <input name="username" autocomplete="username" required maxlength="100"></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required maxlength="200"></label>
+    <p class="status" role="status"></p>
+    <button>Log in</button>
+  </form>
+</main>
+
+<div id="panel" hidden>
+  <header>
+    <strong><svg width="36" height="34" viewBox="0 0 32 30" aria-hidden="true"><rect x="0" y="0" width="32" height="5" rx="1.5" fill="#ffb703"/><rect x="0" y="7" width="7" height="7" rx="1.5" fill="#ff6fb2"/><rect x="9" y="7" width="7" height="7" rx="1.5" fill="#33bccb"/><rect x="18" y="7" width="14" height="7" rx="1.5" fill="#5b93ff"/><rect x="0" y="16" width="14" height="7" rx="1.5" fill="#2fbf7d"/><rect x="16" y="16" width="7" height="7" rx="1.5" fill="#a583ff"/><rect x="25" y="16" width="7" height="7" rx="1.5" fill="#ff8a4c"/><rect x="0" y="25" width="32" height="5" rx="1.5" fill="#ffb703"/></svg>Ads and donations</strong>
+    <nav aria-label="Main">
+      <button data-view="ads" aria-current="page"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v5H4zM4 13h6v7H4zM14 13h6v7h-6z"/></svg>Ads</button>
+      <button data-view="messages"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>Messages <span id="message-count" class="count"></span></button>
+      <button data-view="donation"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20C5 15 3 12 3 8.500a4.500 4.500 0 0 1 9-1 4.500 4.500 0 0 1 9 1C21 12 19 15 12 20z"/></svg>Donation box</button>
+      <button data-view="invite"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l9 5V5l-9 5zM19.500 9.500a4 4 0 0 1 0 5"/></svg>Invitation</button>
+    </nav>
+    <button id="logout"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg>Log out</button>
+  </header>
+
+  <main>
+    <section id="ads">
+      <div class="title">
+        <div><h1>Ads</h1><p>Every page has 9 places. Choose a platform, then fill any place with its own ad.</p></div>
+        <button id="new-ad">+ New ad</button>
+      </div>
+      <div class="switch" role="group" aria-label="How to show the ads">
+        <button data-mode="map" aria-pressed="true">By platform</button>
+        <button data-mode="list" aria-pressed="false">All ads <span id="ad-count" class="count"></span></button>
+      </div>
+      <div id="map">
+        <nav id="platforms" aria-label="Platforms"></nav>
+        <div class="page">
+          <div class="page-head"><div><h2 id="platform-name"></h2><p id="platform-note"></p></div><p id="filled"></p></div>
+          <div id="places"></div>
+        </div>
+      </div>
+      <div id="list" hidden></div>
+    </section>
+
+    <section id="messages" hidden>
+      <div class="title"><div><h1>Messages from advertisers</h1><p>People who filled in the contact form on a course page.</p></div></div>
+      <div id="inquiries"></div>
+    </section>
+
+    <section id="donation" hidden>
+      <div class="title"><div><h1>Donation box</h1><p>Shown after every lesson, behind the red Donate button, and once as a small reminder to people who open their fourth lesson. It starts when you add a QR code or a payment link here.</p></div></div>
+      <form class="card">
+        <label>Title <input name="title" required maxlength="80"></label>
+        <label>Message <textarea name="message" maxlength="500" rows="9"></textarea></label>
+        <div class="image" data-field="qr_url">
+          <label>QR code image <input type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+          <img alt="Your QR code" hidden><button type="button" class="plain" hidden>Remove image</button>
+        </div>
+        <label>Payment link (optional, opens a payment app on a phone) <input name="link_url" maxlength="500" pattern="(https://|upi://pay\?).+" placeholder="upi://pay?pa=your-upi-id or https://..."></label>
+        <label class="check"><input name="active" type="checkbox"> Show the donation box</label>
+        <p class="status" role="status"></p>
+        <button>Save donation box</button>
+      </form>
+    </section>
+
+    <section id="invite" hidden>
+      <div class="title"><div><h1>Invitation to advertise</h1><p>Shown in every place that has no ad, with a contact form.</p></div></div>
+      <form class="card">
+        <label>Title <input name="title" required maxlength="80"></label>
+        <label>Text <textarea name="text" maxlength="300" rows="3"></textarea></label>
+        <label>Email address to show (optional, visible to everyone) <input name="email" type="email" maxlength="200"></label>
+        <label class="check"><input name="active" type="checkbox"> Show the invitation</label>
+        <p class="status" role="status"></p>
+        <button>Save invitation</button>
+      </form>
+    </section>
+  </main>
+</div>
+
+<dialog id="editor" aria-labelledby="editor-title">
+  <form>
+    <h2 id="editor-title"></h2>
+    <div class="pair">
+      <label>Platform <select name="app"><option value="">All platforms</option></select></label>
+      <label>Place <select name="slot"></select></label>
+    </div>
+    <label>Title <input name="title" required maxlength="80"></label>
+    <label>Text <textarea name="text" maxlength="300" rows="3"></textarea></label>
+    <label>Link <input name="link_url" type="url" maxlength="500" pattern="https?://.+" placeholder="https://"></label>
+    <div class="image" data-field="image_url">
+      <label><span>Image <small id="image-hint"></small></span> <input type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+      <img alt="Image of this ad" hidden><button type="button" class="plain" hidden>Remove image</button>
+    </div>
+    <label class="check"><input name="active" type="checkbox"> Show this ad to visitors</label>
+    <p class="status" role="status"></p>
+    <div class="row"><button>Save ad</button><button type="button" class="plain" id="cancel">Cancel</button></div>
+  </form>
+</dialog>
+<p id="toast" role="status"></p>
+<script src="/static/admin.js"></script>
+</body>
+</html>

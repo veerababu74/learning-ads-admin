@@ -1,30 +1,51 @@
-# Chocolate storefront
+# Ads admin
 
-Next.js + TypeScript frontend for the chocolate shop. Catalog, blog, and reviews currently come from dummy data in `lib/data.ts`. Cart state is stored in the browser.
+The admin page and server behind the Learning Portal courses. It holds the advertisements, the donation box and the messages from advertisers.
 
-## Run
+## What it does
 
-```bash
-npm install
-npm run dev
-```
+- **Ads:** every page of the 13 sites has nine places. Each place can show its own ad, on one site or on all of them.
+- **Donation box:** title, message, QR code and payment link.
+- **Messages:** what people write in the "Advertise here" contact form.
+- **Images:** stored in Cloudinary, and deleted there when no ad uses them any more.
 
-Open [http://localhost:3000](http://localhost:3000).
+The courses read `GET /v1/placements?app=<site>` and send the contact form to `POST /v1/inquiries`. Everything else needs the admin login.
 
-## Pages
+## Folders
 
-- `/` home
-- `/products` catalog with dummy filters
-- `/products/[slug]` product detail
-- `/cart` cart
-- `/checkout` dummy checkout
-- `/blog` and `/blog/[slug]`
-- `/about`, `/faq`
+| Path | Content |
+| --- | --- |
+| `main.py` | starts the server |
+| `app/routes/` | one file per part of the API |
+| `app/models.py`, `app/database.py` | tables and database connection |
+| `app/schemas.py` | what the server accepts and answers |
+| `app/images.py` | Cloudinary |
+| `app/security.py` | login check and security headers |
+| `app/static/` | the admin page |
 
-## Deploy
+## Run it on your computer
 
-This site is set up for Netlify as a static export. Build command: `npm run build`. Publish directory: `out`. Node.js 22 is required because Next.js 16 needs Node 20.9 or newer.
+1. `pip install -r requirements.txt`
+2. Copy `.env.example` to `.env` and fill it in. For a quick try without Supabase, use `DATABASE_URL=sqlite:///local.db`.
+3. `python main.py`, then open http://localhost:8000
 
-## Backend later
+Tests: `pip install pytest httpx`, then `python -m pytest -q`
 
-Replace the helpers in `lib/data.ts` with API calls. Keep the TypeScript types in `lib/types.ts` as the contract.
+## Put it online
+
+Enter the seven names from `.env.example` as environment variables, with your values and without quotes. The server creates its tables itself.
+
+**Render** (web service):
+
+- Build command: `pip install -r requirements.txt`
+- Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+- `DATABASE_URL`: the Supabase **Session pooler** address, port 5432
+
+**Vercel:**
+
+- Import the repository; `main.py` is found automatically.
+- `DATABASE_URL`: the Supabase **Transaction pooler** address, port 6543
+- `vercel.json` holds the region. Choose the one closest to your database.
+- The free plan is for personal or non-commercial use only.
+
+Never commit `.env`. It holds the passwords and keys.
