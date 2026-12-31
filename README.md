@@ -4,7 +4,7 @@ The admin page and server behind the Learning Portal courses. It holds the adver
 
 ## What it does
 
-- **Ads:** every page of the 13 sites has nine places. Each place can show its own ad, on one site or on all of them.
+- **Ads:** every page of the 15 sites has nine places. Each place can show its own ad, on one site or on all of them.
 - **Donation box:** title, message, QR code and payment link.
 - **Messages:** what people write in the "Advertise here" contact form. Each one can also be sent to you by email.
 - **Donors:** name, email and message of people who pressed "I have donated". Each one can also be sent to you by email.
