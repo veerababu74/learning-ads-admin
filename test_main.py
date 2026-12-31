@@ -172,7 +172,9 @@ def test_app_names_are_the_same_everywhere() -> None:
     # The list of sites is in the Learning Portal project, next to this folder.
     if (sites := here.parent / "sites.json").exists():
         assert in_page == [
-            name for name in json.loads(sites.read_text("utf8")) if name != "server"
+            name
+            for name in json.loads(sites.read_text("utf8"))
+            if name not in {"server", "adsense"}
         ]
 
 
